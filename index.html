@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ของชำตันพงษ์กรุ๊ป</title>
+</head>
+<body>
+  <div id="app">กำลังเชื่อมต่อระบบร้านของชำตันพงษ์กรุ๊ป...</div>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzLPwuppwnLH8ARJQSZ4RYJIeM4n0bIYSCCjlCDXPM3NHJYnODXjgo98gIdlUTskRcw/exec";
+
+    async function loadStoreData() {
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=getAll`);
+        const data = await res.json();
+        document.getElementById("app").innerHTML =
+          `<h1>ของชำตันพงษ์กรุ๊ป</h1>` +
+          `<p>สินค้า: ${(data.products || []).length} รายการ | ออเดอร์: ${(data.orders || []).length} รายการ | โปรโมชัน: ${(data.bundles || []).length} ชุด</p>`;
+      } catch (err) {
+        document.getElementById("app").innerHTML =
+          `<h1>ของชำตันพงษ์กรุ๊ป</h1><p>เชื่อมต่อฐานข้อมูลไม่สำเร็จ: ${err.message}</p>`;
+      }
+    }
+
+    async function postToSheet(payload) {
+      await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    loadStoreData();
+  </script>
+</body>
+</html>
