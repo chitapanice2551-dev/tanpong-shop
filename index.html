@@ -3,37 +3,1329 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ของชำตันพงษ์กรุ๊ป</title>
+  <title>ของชำตันพงษ์กรุ๊ป - สั่งง่าย รับที่ร้านได้เลย</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Prompt', sans-serif; background-color: #f0f7ff; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
-<body>
-  <div id="app">กำลังเชื่อมต่อระบบร้านของชำตันพงษ์กรุ๊ป...</div>
+<body class="pb-24">
+
+  <!-- แถบด้านบน -->
+  <header class="bg-gradient-to-r from-sky-600 to-blue-700 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="bg-white text-blue-700 font-bold px-2.5 py-1 rounded-lg text-base shadow-sm shrink-0">
+          SHOP
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-base sm:text-lg leading-tight truncate">ของชำตันพงษ์กรุ๊ป</h1>
+          <p class="text-xs text-sky-100 truncate">สั่งล่วงหน้า มารับที่ร้าน • ไม่มีบริการจัดส่ง</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openCustomerOrders()"
+          class="bg-white text-blue-800 hover:bg-sky-50 text-xs font-semibold px-2.5 py-1.5 rounded-full shadow-xs transition">
+          🧾 ออเดอร์ของฉัน
+        </button>
+        <button onclick="openOwnerLogin()"
+          class="bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-2.5 py-1.5 rounded-full border border-white/30 transition">
+          🔐 หลังบ้าน
+        </button>
+      </div>
+    </div>
+
+    <!-- ช่องค้นหาสินค้า -->
+    <div class="max-w-3xl mx-auto px-4 pb-3">
+      <input type="text" id="searchInput" oninput="renderStoreItems()"
+        placeholder="🔍 ค้นหา มาม่า, ปลากระป๋อง, น้ำดื่ม, โปรจับคู่..."
+        class="w-full px-4 py-2 rounded-xl text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300 shadow-inner" />
+    </div>
+
+    <!-- แถบหมวดหมู่สินค้า -->
+    <div class="bg-white text-gray-700 border-b border-blue-100">
+      <div id="categoryTabs" class="max-w-3xl mx-auto px-3 py-2 flex gap-2 overflow-x-auto hide-scrollbar text-sm font-medium"></div>
+    </div>
+  </header>
+
+  <!-- รายการสินค้าและโปรจับคู่ -->
+  <main class="max-w-3xl mx-auto px-3 pt-4">
+    <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+  </main>
+
+  <!-- แถบสรุปตะกร้าด้านล่าง -->
+  <div id="cartBar" class="fixed bottom-0 inset-x-0 bg-white border-t border-blue-200 shadow-lg p-3 z-30 hidden">
+    <div class="max-w-3xl mx-auto flex items-center justify-between">
+      <div>
+        <p class="text-xs text-gray-500">รวมทั้งหมด (<span id="cartCount">0</span> รายการ)</p>
+        <p class="text-lg font-bold text-blue-700">฿<span id="cartTotal">0</span></p>
+      </div>
+      <button onclick="openCheckout()"
+        class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+        <span>ดูตะกร้าและสั่งซื้อ</span>
+        <span>→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- หน้าต่างสรุปรายการสั่งซื้อ (Modal ลูกค้า) -->
+  <div id="checkoutModal" class="fixed inset-0 bg-black/60 z-40 hidden flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[90vh] overflow-y-auto p-5 shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-3 mb-4">
+        <h2 class="text-lg font-bold text-blue-800">🛒 สรุปรายการสั่งซื้อ (รับที่ร้าน)</h2>
+        <button onclick="closeCheckout()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+      </div>
+
+      <div id="cartItemsList" class="space-y-2 mb-4 max-h-44 overflow-y-auto pr-1"></div>
+
+      <div class="bg-sky-50 p-3 rounded-xl text-sm space-y-1 mb-4 border border-sky-100">
+        <div class="flex justify-between text-gray-600">
+          <span>ค่าสินค้า</span>
+          <span>฿<span id="summarySubtotal">0</span></span>
+        </div>
+        <div class="flex justify-between text-gray-600">
+          <span>รูปแบบการรับของ</span>
+          <span>รับที่ร้าน (ไม่มีค่าส่ง)</span>
+        </div>
+        <div class="flex justify-between font-bold text-base text-blue-800 border-t border-sky-200 pt-1.5 mt-1.5">
+          <span>ยอดชำระสุทธิ</span>
+          <span>฿<span id="summaryGrandTotal">0</span></span>
+        </div>
+      </div>
+
+      <div class="space-y-3 mb-4 text-sm">
+        <div>
+          <label class="block font-medium text-gray-700 mb-1">ชื่อผู้สั่ง / เบอร์โทรศัพท์ *</label>
+          <input type="text" id="custName" placeholder="เช่น คุณสมชาย 081-234-5678"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700 mb-1">เวลามารับของ / หมายเหตุเพิ่มเติม</label>
+          <textarea id="custNote" rows="2" placeholder="เช่น มารับช่วงเย็นประมาณ 17:30 น. / ขอถุงแยก"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"></textarea>
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700 mb-1">วิธีชำระเงิน</label>
+          <select id="paymentMethod" onchange="toggleQR()"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:border-blue-500">
+            <option value="promptpay">สแกน QR พร้อมเพย์ (ระบุยอดเงินอัตโนมัติ)</option>
+            <option value="cash">จ่ายเงินสดที่ร้าน</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="qrBox" class="bg-blue-50 border-2 border-blue-200 rounded-xl p-4 text-center mb-4">
+        <p class="text-xs font-semibold text-blue-800 uppercase tracking-wider mb-1">Thai QR Payment • พร้อมเพย์</p>
+        <p class="text-xs text-gray-700 mb-0.5">ร้าน: <strong>ของชำตันพงษ์กรุ๊ป</strong></p>
+        <p class="text-xs text-gray-700 mb-0.5">รหัสพร้อมเพย์: <strong id="shopPromptPayText">1659902483391</strong></p>
+        <p class="text-xs text-gray-700 mb-2">ชื่อบัญชี: <strong id="shopAccName">นางสาวชิตาภา เนียมสุภาพ</strong></p>
+        <div id="qrcode" class="flex justify-center my-2 bg-white p-3 rounded-lg inline-block shadow-sm"></div>
+        <p class="text-base font-bold text-blue-700 mt-1">ยอดโอน: ฿<span id="qrAmountText">0.00</span></p>
+        <p class="text-[11px] text-gray-500 mt-1">สแกนด้วยแอปธนาคาร ยอดเงินจะขึ้นให้อัตโนมัติ (โอนแล้วส่งสลิปในแชทได้เลยครับ)</p>
+      </div>
+
+      <button onclick="submitOrder()"
+        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+        <span>✅ ยืนยันคำสั่งซื้อ</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- หน้าต่าง "ออเดอร์ของฉัน" สำหรับลูกค้า -->
+  <div id="customerOrdersModal" class="fixed inset-0 bg-black/65 z-50 hidden flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-blue-700 text-white px-4 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">🧾 ออเดอร์ของฉัน</h3>
+          <p class="text-xs text-sky-100">รายการสั่งซื้อที่บันทึกไว้ในเครื่องนี้</p>
+        </div>
+        <button onclick="closeCustomerOrders()" class="text-sky-100 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <div id="customerOrdersList" class="p-4 space-y-3 overflow-y-auto flex-1 bg-gray-50"></div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างใส่รหัส PIN เจ้าของร้าน -->
+  <div id="ownerPinModal" class="fixed inset-0 bg-black/65 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-2.5 mb-3">
+        <h3 class="font-bold text-blue-900">🔐 เข้าหลังบ้านเจ้าของร้าน</h3>
+        <button onclick="closeOwnerPin()" class="text-gray-400 hover:text-gray-700 text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-gray-600 mb-3">บัญชีร้าน: <strong>ของชำตันพงษ์กรุ๊ป</strong></p>
+      <input type="password" id="ownerPinInput" inputmode="numeric" maxlength="8" placeholder="กรอกรหัส PIN เจ้าของร้าน"
+        class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-center text-base tracking-widest mb-3 focus:outline-none focus:border-blue-500" />
+      <button onclick="verifyOwnerPin()"
+        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition">
+        ยืนยันรหัสเข้าใช้งาน
+      </button>
+    </div>
+  </div>
+
+  <!-- หน้าต่างหลังบ้านเจ้าของร้าน -->
+  <div id="ownerDashboardModal" class="fixed inset-0 bg-slate-900/75 z-50 hidden flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white w-full max-w-2xl rounded-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+
+      <!-- ส่วนหัวหลังบ้าน -->
+      <div class="bg-blue-800 text-white px-4 py-3.5 flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-base sm:text-lg">🏪 หลังบ้าน • ของชำตันพงษ์กรุ๊ป</h2>
+          <p class="text-xs text-blue-200">ออเดอร์ • จัดการสินค้า & ราคา • จับคู่โปรสินค้า</p>
+        </div>
+        <button onclick="closeOwnerDashboard()" class="text-blue-200 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+
+      <!-- แท็บหลัก 3 ส่วน -->
+      <div class="flex bg-blue-900/95 px-2.5 pt-2 gap-1.5 text-xs font-semibold overflow-x-auto hide-scrollbar">
+        <button id="mainTabOrders" onclick="switchMainOwnerTab('orders')"
+          class="px-3.5 py-2 rounded-t-xl bg-white text-blue-900 whitespace-nowrap">
+          📋 รายการออเดอร์
+        </button>
+        <button id="mainTabProducts" onclick="switchMainOwnerTab('products')"
+          class="px-3.5 py-2 rounded-t-xl bg-blue-800 text-blue-100 hover:bg-blue-700 whitespace-nowrap">
+          📦 จัดการสินค้า/ราคา
+        </button>
+        <button id="mainTabBundles" onclick="switchMainOwnerTab('bundles')"
+          class="px-3.5 py-2 rounded-t-xl bg-blue-800 text-blue-100 hover:bg-blue-700 whitespace-nowrap">
+          🎁 จับคู่โปรสินค้า
+        </button>
+      </div>
+
+      <!-- 1. โซนรายการออเดอร์ -->
+      <div id="ownerOrdersSection" class="flex-1 flex flex-col overflow-hidden">
+        <div class="grid grid-cols-2 gap-3 p-3.5 bg-sky-50 border-b border-blue-100">
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+            <p class="text-xs text-amber-800 font-medium">⏳ ยังไม่ได้ส่งมอบ</p>
+            <p class="text-2xl font-bold text-amber-700 mt-0.5"><span id="countPending">0</span> <span class="text-xs font-normal">ออเดอร์</span></p>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+            <p class="text-xs text-emerald-800 font-medium">✅ ส่งมอบแล้ว</p>
+            <p class="text-2xl font-bold text-emerald-700 mt-0.5"><span id="countDelivered">0</span> <span class="text-xs font-normal">ออเดอร์</span></p>
+          </div>
+        </div>
+
+        <div class="flex border-b bg-white px-3 pt-2 gap-2 text-xs sm:text-sm font-semibold">
+          <button id="tabPending" onclick="switchOrderTab('pending')"
+            class="px-3.5 py-2 rounded-t-xl border-b-2 border-amber-500 text-amber-700 bg-amber-50/70">
+            ยังไม่ได้ส่งมอบ (<span id="tabCountPending">0</span>)
+          </button>
+          <button id="tabDelivered" onclick="switchOrderTab('delivered')"
+            class="px-3.5 py-2 rounded-t-xl border-b-2 border-transparent text-gray-500 hover:text-gray-800">
+            ส่งมอบแล้ว (<span id="tabCountDelivered">0</span>)
+          </button>
+        </div>
+
+        <div id="ownerOrdersList" class="p-4 space-y-3 overflow-y-auto flex-1 bg-gray-50"></div>
+      </div>
+
+      <!-- 2. โซนจัดการสินค้า + เลือกรูปแบบการลดราคา -->
+      <div id="ownerProductsSection" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 hidden">
+        <div class="bg-white rounded-xl p-4 border border-blue-200 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 id="productFormTitle" class="font-bold text-sm sm:text-base text-blue-900">➕ เพิ่มสินค้าใหม่</h3>
+            <button id="cancelEditBtn" onclick="resetProductForm()" class="text-xs text-gray-500 underline hidden">
+              ยกเลิกการแก้ไข
+            </button>
+          </div>
+
+          <input type="hidden" id="editProductId" />
+
+          <!-- ปุ่มเลือกรูปแบบการปรับราคา -->
+          <div class="bg-sky-50 p-2.5 rounded-xl border border-sky-200 space-y-2">
+            <p class="text-xs font-semibold text-blue-900">ประเภทการตั้ง/ปรับราคาสินค้า:</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btnDiscountNormal" onclick="setPriceMode('normal')"
+                class="py-2 px-3 rounded-lg text-xs font-bold border transition bg-blue-600 text-white border-blue-600">
+                ลดราคาปกติ / ราคาปกติ
+              </button>
+              <button type="button" id="btnDiscountPromo" onclick="setPriceMode('promo')"
+                class="py-2 px-3 rounded-lg text-xs font-bold border transition bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50">
+                ลดราคาโปรโมชั่น (แดงขีด / เขียว)
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div>
+              <label class="block text-xs font-medium text-gray-700 mb-1">ชื่อสินค้า *</label>
+              <input type="text" id="prodName" placeholder="เช่น มาม่ารสต้มยำกุ้ง"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-700 mb-1">หมวดหมู่ *</label>
+              <select id="prodCat" class="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:border-blue-500">
+                <option value="บะหมี่กึ่งสำเร็จรูป">บะหมี่กึ่งสำเร็จรูป</option>
+                <option value="อาหารกระป๋อง">อาหารกระป๋อง</option>
+                <option value="เครื่องดื่ม">เครื่องดื่ม</option>
+                <option value="ขนมและขนมปัง">ขนมและขนมปัง</option>
+                <option value="เครื่องปรุงรส">เครื่องปรุงรส</option>
+              </select>
+            </div>
+
+            <div>
+              <label id="labelRegularPrice" class="block text-xs font-medium text-gray-700 mb-1">ราคาขาย (บาท) *</label>
+              <input type="number" id="prodPrice" min="0" step="1" placeholder="เช่น 35"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500" />
+            </div>
+
+            <div id="promoPriceBox" class="hidden">
+              <label class="block text-xs font-medium text-emerald-700 mb-1">ราคาโปรโมชั่นใหม่ (บาท - แสดงสีเขียว) *</label>
+              <input type="number" id="prodPromoPrice" min="0" step="1" placeholder="เช่น 29"
+                class="w-full border border-emerald-400 bg-emerald-50/40 rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-600" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-700 mb-1">จำนวนคงเหลือ (ชิ้น/แพ็ก) *</label>
+              <input type="number" id="prodStock" min="0" step="1" placeholder="เช่น 20"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500" />
+            </div>
+          </div>
+
+          <div class="space-y-2 text-sm">
+            <label class="block text-xs font-medium text-gray-700">รูปภาพสินค้า (เลือกรูปจากเครื่อง หรือใส่อีโมจิ/ลิงก์รูป)</label>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="cursor-pointer bg-sky-50 hover:bg-sky-100 text-blue-800 border border-blue-200 text-xs font-semibold px-3 py-2 rounded-lg">
+                📷 เลือกรูปจากเครื่อง
+                <input type="file" id="prodImageFile" accept="image/*" onchange="handleProductImageUpload(event)" class="hidden" />
+              </label>
+              <input type="text" id="prodImageInput" placeholder="หรือใส่ลิงก์รูป / อีโมจิ เช่น 🍜"
+                class="flex-1 min-w-[160px] border border-gray-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500" />
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <span class="text-xs text-gray-500">ตัวอย่างรูป:</span>
+              <div id="prodImagePreview" class="w-12 h-12 rounded-lg bg-sky-50 border flex items-center justify-center text-2xl overflow-hidden">
+                🛒
+              </div>
+            </div>
+          </div>
+
+          <button onclick="saveProductForm()"
+            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-sm transition">
+            💾 บันทึกรายการสินค้า
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="font-bold text-sm text-gray-800">รายการสินค้าในร้าน (<span id="manageProdCount">0</span> รายการ)</h3>
+          <div id="manageProductsList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- 3. โซนจับคู่โปรสินค้า -->
+      <div id="ownerBundlesSection" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 hidden">
+        <div class="bg-white rounded-xl p-4 border border-blue-200 shadow-xs space-y-3">
+          <h3 class="font-bold text-sm sm:text-base text-blue-900">🎁 สร้างเซตจับคู่โปรสินค้า</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div>
+              <label class="block text-xs font-medium text-gray-700 mb-1">ชื่อโปรจับคู่ *</label>
+              <input type="text" id="bundleName" placeholder="เช่น เซตมาม่า + ปลากระป๋องสุดคุ้ม"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-700 mb-1">ราคาโปรทั้งเซต (บาท) *</label>
+              <input type="number" id="bundlePrice" min="0" step="1" placeholder="เช่น 99"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">เลือกสินค้าที่จับคู่ (เลือกได้หลายรายการ)</label>
+            <div id="bundleProductPicker" class="max-h-48 overflow-y-auto border border-gray-200 rounded-xl p-2 space-y-1.5 bg-sky-50/40"></div>
+          </div>
+
+          <button onclick="createBundlePromo()"
+            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm transition">
+            🎁 บันทึกโปรจับคู่ขึ้นหน้าร้าน
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="font-bold text-sm text-gray-800">โปรจับคู่ที่เปิดใช้งาน (<span id="manageBundleCount">0</span> เซต)</h3>
+          <div id="manageBundlesList" class="space-y-2"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzLPwuppwnLH8ARJQSZ4RYJIeM4n0bIYSCCjlCDXPM3NHJYnODXjgo98gIdlUTskRcw/exec";
+    const SHOP_NAME = "ของชำตันพงษ์กรุ๊ป";
+    const SHOP_PROMPTPAY_ID = "1659902483391";
+    const SHOP_ACCOUNT_NAME = "นางสาวชิตาภา เนียมสุภาพ";
+    const SHOP_LINE_ID = "chicha_lm21";
 
-    async function loadStoreData() {
+    const OWNER_PIN = "2121";
+    const APPS_SCRIPT_URL = "";
+
+    document.getElementById("shopAccName").innerText = SHOP_ACCOUNT_NAME;
+    document.getElementById("shopPromptPayText").innerText = SHOP_PROMPTPAY_ID;
+
+    const defaultProducts = [
+      { id: 1, cat: "บะหมี่กึ่งสำเร็จรูป", name: "มาม่า รสต้มยำกุ้ง (แพ็ก 5 ซอง)", price: 35, promoPrice: null, stock: 20, image: "🍜" },
+      { id: 2, cat: "บะหมี่กึ่งสำเร็จรูป", name: "มาม่า รสหมูสับ (แพ็ก 5 ซอง)", price: 35, promoPrice: null, stock: 20, image: "🍜" },
+      { id: 3, cat: "บะหมี่กึ่งสำเร็จรูป", name: "ไวไว รสปรุงสำเร็จ (แพ็ก 5 ซอง)", price: 32, promoPrice: null, stock: 15, image: "🍜" },
+      { id: 4, cat: "บะหมี่กึ่งสำเร็จรูป", name: "ยำยำ จัมโบ้ รสต้มยำกุ้งน้ำข้น (แพ็ก 5)", price: 35, promoPrice: null, stock: 15, image: "🍜" },
+      { id: 5, cat: "บะหมี่กึ่งสำเร็จรูป", name: "นิสชิน คัพ รสหมูสับ (แบบถ้วย)", price: 15, promoPrice: null, stock: 30, image: "🥤" },
+      { id: 6, cat: "บะหมี่กึ่งสำเร็จรูป", name: "มาม่า OK รสฮอตโคเรียน (ซอง)", price: 15, promoPrice: null, stock: 25, image: "🌶️" },
+      { id: 7, cat: "อาหารกระป๋อง", name: "ปลากระป๋อง โรซ่า ในซอสมะเขือเทศ", price: 22, promoPrice: null, stock: 24, image: "🥫" },
+      { id: 8, cat: "อาหารกระป๋อง", name: "ปลากระป๋อง สามแม่ครัว", price: 20, promoPrice: null, stock: 24, image: "🥫" },
+      { id: 9, cat: "อาหารกระป๋อง", name: "ทูน่าในน้ำแร่ ซีเล็ค", price: 45, promoPrice: null, stock: 12, image: "🐟" },
+      { id: 10, cat: "อาหารกระป๋อง", name: "ผักกาดดองกระป๋อง ตรานกพิราบ", price: 18, promoPrice: null, stock: 15, image: "🥬" },
+      { id: 11, cat: "เครื่องดื่ม", name: "น้ำดื่มคริสตัล 1.5 ลิตร (แพ็ก 6 ขวด)", price: 55, promoPrice: null, stock: 10, image: "💧" },
+      { id: 12, cat: "เครื่องดื่ม", name: "น้ำดื่มสิงห์ 600 มล. (แพ็ก 12 ขวด)", price: 59, promoPrice: null, stock: 10, image: "💧" },
+      { id: 13, cat: "เครื่องดื่ม", name: "โค้ก ออริจินัล 1.25 ลิตร", price: 29, promoPrice: null, stock: 18, image: "🥤" },
+      { id: 14, cat: "เครื่องดื่ม", name: "เป๊ปซี่ 1.45 ลิตร", price: 30, promoPrice: null, stock: 18, image: "🥤" },
+      { id: 15, cat: "เครื่องดื่ม", name: "นมจืด แลคตาซอย 300 มล. (แพ็ก 6)", price: 58, promoPrice: null, stock: 12, image: "🥛" },
+      { id: 16, cat: "เครื่องดื่ม", name: "กาแฟกระป๋อง เบอร์ดี้ โรบัสต้า", price: 17, promoPrice: null, stock: 24, image: "☕" },
+      { id: 17, cat: "เครื่องดื่ม", name: "เครื่องดื่มชูกำลัง M-150 (ขวด)", price: 12, promoPrice: null, stock: 36, image: "⚡" },
+      { id: 18, cat: "ขนมและขนมปัง", name: "เลย์ มันฝรั่งแท้ รสโนริสาหร่าย", price: 22, promoPrice: null, stock: 20, image: "🥔" },
+      { id: 19, cat: "ขนมและขนมปัง", name: "สาหร่ายเถ้าแก่น้อย รสคลาสสิค", price: 39, promoPrice: null, stock: 14, image: "🌿" },
+      { id: 20, cat: "ขนมและขนมปัง", name: "ขนมปังแผ่น ฟาร์มเฮ้าส์ (แถวเล็ก)", price: 24, promoPrice: null, stock: 10, image: "🍞" },
+      { id: 21, cat: "ขนมและขนมปัง", name: "ขนมปังไส้สังขยา ฟาร์มเฮ้าส์", price: 15, promoPrice: null, stock: 12, image: "🥐" },
+      { id: 22, cat: "ขนมและขนมปัง", name: "ป๊อกกี้ รสช็อกโกแลต", price: 20, promoPrice: null, stock: 15, image: "🍫" },
+      { id: 23, cat: "เครื่องปรุงรส", name: "น้ำปลาแท้ ทิพรส 700 มล.", price: 32, promoPrice: null, stock: 16, image: "🍾" },
+      { id: 24, cat: "เครื่องปรุงรส", name: "ซอสปรุงรส ภูเขาทอง ฝาเขียว", price: 28, promoPrice: null, stock: 16, image: "🫙" },
+      { id: 25, cat: "เครื่องปรุงรส", name: "ซอสหอยนางรม แม่ครัว 600 มล.", price: 42, promoPrice: null, stock: 12, image: "🦪" },
+      { id: 26, cat: "เครื่องปรุงรส", name: "น้ำตาลทรายขาว มิตรผล 1 กก.", price: 28, promoPrice: null, stock: 20, image: "🍚" },
+      { id: 27, cat: "เครื่องปรุงรส", name: "เกลือปรุงทิพย์ 500 กรัม", price: 12, promoPrice: null, stock: 25, image: "🧂" },
+      { id: 28, cat: "เครื่องปรุงรส", name: "ผงชูรส อายิโนะโมะโต๊ะ 250 กรัม", price: 34, promoPrice: null, stock: 15, image: "🥄" },
+      { id: 29, cat: "เครื่องปรุงรส", name: "รสดี รสหมู 165 กรัม", price: 29, promoPrice: null, stock: 18, image: "🍲" },
+      { id: 30, cat: "เครื่องปรุงรส", name: "น้ำมันพืช มรกต 1 ลิตร", price: 49, promoPrice: null, stock: 14, image: "🌻" }
+    ];
+
+    function loadProductsStorage() {
       try {
-        const res = await fetch(`${APPS_SCRIPT_URL}?action=getAll`);
-        const data = await res.json();
-        document.getElementById("app").innerHTML =
-          `<h1>ของชำตันพงษ์กรุ๊ป</h1>` +
-          `<p>สินค้า: ${(data.products || []).length} รายการ | ออเดอร์: ${(data.orders || []).length} รายการ | โปรโมชัน: ${(data.bundles || []).length} ชุด</p>`;
-      } catch (err) {
-        document.getElementById("app").innerHTML =
-          `<h1>ของชำตันพงษ์กรุ๊ป</h1><p>เชื่อมต่อฐานข้อมูลไม่สำเร็จ: ${err.message}</p>`;
+        const saved = JSON.parse(localStorage.getItem("tanpong_products_v2"));
+        if (Array.isArray(saved) && saved.length > 0) return saved;
+      } catch {}
+      return [...defaultProducts];
+    }
+
+    function saveProductsStorage(list) {
+      localStorage.setItem("tanpong_products_v2", JSON.stringify(list));
+    }
+
+    function loadBundlesStorage() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("tanpong_bundles_v1"));
+        if (Array.isArray(saved)) return saved;
+      } catch {}
+      return [];
+    }
+
+    function saveBundlesStorage(list) {
+      localStorage.setItem("tanpong_bundles_v1", JSON.stringify(list));
+    }
+
+    let products = loadProductsStorage();
+    let bundles = loadBundlesStorage();
+
+    const categories = ["ทั้งหมด", "โปรจับคู่", "บะหมี่กึ่งสำเร็จรูป", "อาหารกระป๋อง", "เครื่องดื่ม", "ขนมและขนมปัง", "เครื่องปรุงรส"];
+    let activeCategory = "ทั้งหมด";
+    let cart = {};
+    let currentGrandTotal = 0;
+
+    let ordersCache = [];
+    let currentOrderTab = "pending";
+    let uploadedImageDataUrl = "";
+    let currentPriceMode = "normal";
+
+    function getEffectivePrice(prod) {
+      if (prod.promoPrice !== null && prod.promoPrice !== undefined && prod.promoPrice !== "" && Number(prod.promoPrice) >= 0) {
+        return Number(prod.promoPrice);
+      }
+      return Number(prod.price || 0);
+    }
+
+    function formatPriceHTML(regularPrice, promoPrice, sizeClass = "text-base") {
+      const hasPromo = promoPrice !== null && promoPrice !== undefined && promoPrice !== "" && Number(promoPrice) >= 0;
+      if (hasPromo) {
+        return `
+          <div class="flex flex-col leading-tight">
+            <span class="text-xs text-red-600 line-through font-medium">฿${Number(regularPrice)}</span>
+            <span class="${sizeClass} font-bold text-emerald-600">฿${Number(promoPrice)}</span>
+          </div>
+        `;
+      }
+      return `<span class="${sizeClass} font-bold text-blue-700">฿${Number(regularPrice)}</span>`;
+    }
+
+    function renderProductVisual(imgValue, sizeClass = "text-5xl") {
+      if (!imgValue) return `<span class="${sizeClass}">🛒</span>`;
+      if (imgValue.startsWith("data:image") || imgValue.startsWith("http://") || imgValue.startsWith("https://")) {
+        return `<img src="${imgValue}" alt="รูปสินค้า" class="w-full h-full object-cover" />`;
+      }
+      return `<span class="${sizeClass}">${imgValue}</span>`;
+    }
+
+    function renderCategories() {
+      const container = document.getElementById("categoryTabs");
+      container.innerHTML = categories.map(cat => `
+        <button onclick="selectCategory('${cat}')"
+          class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition ${
+            activeCategory === cat
+              ? 'bg-blue-600 text-white shadow-sm'
+              : cat === 'โปรจับคู่'
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+                : 'bg-sky-50 text-blue-800 hover:bg-sky-100'
+          }">
+          ${cat === 'โปรจับคู่' ? '🎁 โปรจับคู่' : cat}
+        </button>
+      `).join("");
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderCategories();
+      renderStoreItems();
+    }
+
+    function getBundleMaxStock(bundle) {
+      if (!bundle.items || bundle.items.length === 0) return 0;
+      let minSets = Infinity;
+      for (const item of bundle.items) {
+        const prod = products.find(p => p.id == item.productId);
+        if (!prod) return 0;
+        const available = Math.floor(Number(prod.stock || 0) / Number(item.qty || 1));
+        if (available < minSets) minSets = available;
+      }
+      return minSets === Infinity ? 0 : Math.max(0, minSets);
+    }
+
+    function renderStoreItems() {
+      const query = document.getElementById("searchInput").value.toLowerCase();
+      const grid = document.getElementById("productGrid");
+      let cardsHtml = "";
+
+      if (activeCategory === "ทั้งหมด" || activeCategory === "โปรจับคู่") {
+        const matchedBundles = bundles.filter(b => b.name.toLowerCase().includes(query));
+        cardsHtml += matchedBundles.map(b => {
+          const key = `bundle_${b.id}`;
+          const qty = cart[key] || 0;
+          const maxSets = getBundleMaxStock(b);
+          const outOfStock = maxSets <= 0;
+          const itemDesc = (b.items || []).map(it => {
+            const p = products.find(x => x.id == it.productId);
+            return `${p ? p.name : "สินค้า"} x${it.qty}`;
+          }).join(" + ");
+
+          return `
+            <div class="bg-white rounded-2xl p-3 shadow-sm border-2 border-emerald-200 flex flex-col justify-between">
+              <div>
+                <div class="bg-emerald-50 rounded-xl h-28 flex items-center justify-center text-5xl mb-2.5">
+                  🎁
+                </div>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md font-semibold">โปรจับคู่</span>
+                  <span class="text-[10px] ${outOfStock ? "text-red-600 font-semibold" : "text-gray-500"}">
+                    ${outOfStock ? "หมดชั่วคราว" : `จัดได้ ${maxSets} เซต`}
+                  </span>
+                </div>
+                <h3 class="text-sm font-semibold text-gray-800 mt-1 line-clamp-2 leading-snug">${b.name}</h3>
+                <p class="text-[11px] text-gray-500 mt-0.5 line-clamp-2">${itemDesc}</p>
+              </div>
+              <div class="mt-3 pt-2 border-t border-gray-100 flex items-center justify-between gap-1">
+                <span class="text-base font-bold text-emerald-700">฿${b.price}</span>
+                ${outOfStock ? `
+                  <span class="text-xs text-gray-400 font-medium px-2 py-1">สินค้าหมด</span>
+                ` : qty === 0 ? `
+                  <button onclick="updateCartItem('${key}', 1)"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm">
+                    + เพิ่มเซต
+                  </button>
+                ` : `
+                  <div class="flex items-center gap-2 bg-emerald-50 rounded-lg px-1.5 py-1 border border-emerald-200">
+                    <button onclick="updateCartItem('${key}', -1)" class="w-6 h-6 bg-white text-emerald-700 font-bold rounded shadow-xs">-</button>
+                    <span class="text-xs font-bold text-emerald-900 min-w-[16px] text-center">${qty}</span>
+                    <button onclick="updateCartItem('${key}', 1)" class="w-6 h-6 bg-emerald-600 text-white font-bold rounded shadow-xs">+</button>
+                  </div>
+                `}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (activeCategory !== "โปรจับคู่") {
+        const filteredProducts = products.filter(p => {
+          const matchCat = activeCategory === "ทั้งหมด" || p.cat === activeCategory;
+          const matchSearch = p.name.toLowerCase().includes(query);
+          return matchCat && matchSearch;
+        });
+
+        cardsHtml += filteredProducts.map(p => {
+          const key = `prod_${p.id}`;
+          const qty = cart[key] || 0;
+          const stock = Number(p.stock ?? 0);
+          const outOfStock = stock <= 0;
+
+          return `
+            <div class="bg-white rounded-2xl p-3 shadow-sm border border-blue-100 flex flex-col justify-between">
+              <div>
+                <div class="bg-sky-50 rounded-xl h-28 flex items-center justify-center mb-2.5 overflow-hidden">
+                  ${renderProductVisual(p.image, "text-5xl")}
+                </div>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md font-medium truncate">${p.cat}</span>
+                  <span class="text-[10px] ${outOfStock ? "text-red-600 font-semibold" : "text-gray-500"}">
+                    ${outOfStock ? "หมดชั่วคราว" : `เหลือ ${stock}`}
+                  </span>
+                </div>
+                <h3 class="text-sm font-medium text-gray-800 mt-1 line-clamp-2 leading-snug">${p.name}</h3>
+              </div>
+              <div class="mt-3 pt-2 border-t border-gray-100 flex items-center justify-between gap-1">
+                ${formatPriceHTML(p.price, p.promoPrice, "text-base")}
+                ${outOfStock ? `
+                  <span class="text-xs text-gray-400 font-medium px-2 py-1">สินค้าหมด</span>
+                ` : qty === 0 ? `
+                  <button onclick="updateCartItem('${key}', 1)"
+                    class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm">
+                    + เพิ่ม
+                  </button>
+                ` : `
+                  <div class="flex items-center gap-2 bg-blue-50 rounded-lg px-1.5 py-1 border border-blue-200">
+                    <button onclick="updateCartItem('${key}', -1)" class="w-6 h-6 bg-white text-blue-700 font-bold rounded shadow-xs">-</button>
+                    <span class="text-xs font-bold text-blue-900 min-w-[16px] text-center">${qty}</span>
+                    <button onclick="updateCartItem('${key}', 1)" class="w-6 h-6 bg-blue-600 text-white font-bold rounded shadow-xs">+</button>
+                  </div>
+                `}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      grid.innerHTML = cardsHtml || `<div class="col-span-2 sm:col-span-3 text-center py-10 text-gray-400 text-sm">ไม่พบรายการที่ค้นหาครับ</div>`;
+    }
+
+    function getCartEntryInfo(key) {
+      if (key.startsWith("bundle_")) {
+        const id = key.replace("bundle_", "");
+        const b = bundles.find(x => String(x.id) === String(id));
+        if (!b) return null;
+        return {
+          key,
+          type: "bundle",
+          id: b.id,
+          name: `🎁 ${b.name}`,
+          price: Number(b.price || 0),
+          maxStock: getBundleMaxStock(b),
+          bundleObj: b
+        };
+      }
+      if (key.startsWith("prod_")) {
+        const id = key.replace("prod_", "");
+        const p = products.find(x => String(x.id) === String(id));
+        if (!p) return null;
+        return {
+          key,
+          type: "product",
+          id: p.id,
+          name: p.name,
+          price: getEffectivePrice(p),
+          maxStock: Number(p.stock || 0),
+          productObj: p
+        };
+      }
+      return null;
+    }
+
+    function updateCartItem(key, delta) {
+      const info = getCartEntryInfo(key);
+      if (!info) return;
+      const nextQty = (cart[key] || 0) + delta;
+
+      if (delta > 0 && nextQty > info.maxStock) {
+        alert(`"${info.name}" มีจำนวนจำกัดเพียง ${info.maxStock} ครับ`);
+        return;
+      }
+
+      if (nextQty <= 0) {
+        delete cart[key];
+      } else {
+        cart[key] = nextQty;
+      }
+      renderStoreItems();
+      updateCartBar();
+    }
+
+    function updateCartBar() {
+      let count = 0;
+      let total = 0;
+      for (const [key, qty] of Object.entries(cart)) {
+        const info = getCartEntryInfo(key);
+        if (info) {
+          count += qty;
+          total += info.price * qty;
+        }
+      }
+      const bar = document.getElementById("cartBar");
+      if (count > 0) {
+        bar.classList.remove("hidden");
+        document.getElementById("cartCount").innerText = count;
+        document.getElementById("cartTotal").innerText = total;
+      } else {
+        bar.classList.add("hidden");
       }
     }
 
-    async function postToSheet(payload) {
-      await fetch(APPS_SCRIPT_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
+    function generatePromptPayPayload(target, amount) {
+      const sanitize = target.replace(/[^0-9]/g, "");
+      let accType = sanitize.length >= 13 ? "02" : "01";
+      let accValue = sanitize.length >= 13 ? sanitize : ("0066" + sanitize.substring(1));
+      const f = (id, val) => id + ("00" + val.length).slice(-2) + val;
+
+      const merchantInfo = f("00", "A000000677010111") + f(accType, accValue);
+      let payload = [
+        f("00", "01"),
+        f("01", "12"),
+        f("29", merchantInfo),
+        f("53", "764"),
+        f("54", amount.toFixed(2)),
+        f("58", "TH")
+      ].join("") + "6304";
+
+      let crc = 0xFFFF;
+      for (let i = 0; i < payload.length; i++) {
+        crc ^= payload.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+        }
+      }
+      return payload + ("0000" + (crc & 0xFFFF).toString(16).toUpperCase()).slice(-4);
     }
 
-    loadStoreData();
+    function openCheckout() {
+      let subtotal = 0;
+      const listHtml = Object.entries(cart).map(([key, qty]) => {
+        const info = getCartEntryInfo(key);
+        if (!info) return "";
+        const itemTotal = info.price * qty;
+        subtotal += itemTotal;
+        return `
+          <div class="flex justify-between items-center text-sm bg-gray-50 p-2 rounded-lg">
+            <span>${info.name} <strong>x${qty}</strong></span>
+            <span class="font-semibold text-blue-700">฿${itemTotal}</span>
+          </div>
+        `;
+      }).join("");
+
+      currentGrandTotal = subtotal;
+
+      document.getElementById("cartItemsList").innerHTML = listHtml;
+      document.getElementById("summarySubtotal").innerText = subtotal;
+      document.getElementById("summaryGrandTotal").innerText = currentGrandTotal;
+      document.getElementById("qrAmountText").innerText = currentGrandTotal.toFixed(2);
+
+      const qrContainer = document.getElementById("qrcode");
+      qrContainer.innerHTML = "";
+      const payload = generatePromptPayPayload(SHOP_PROMPTPAY_ID, currentGrandTotal);
+      new QRCode(qrContainer, { text: payload, width: 160, height: 160 });
+
+      toggleQR();
+      document.getElementById("checkoutModal").classList.remove("hidden");
+    }
+
+    function closeCheckout() {
+      document.getElementById("checkoutModal").classList.add("hidden");
+    }
+
+    function toggleQR() {
+      const method = document.getElementById("paymentMethod").value;
+      document.getElementById("qrBox").style.display = method === "promptpay" ? "block" : "none";
+    }
+
+    function getLocalOrders() {
+      try {
+        return JSON.parse(localStorage.getItem("tanpong_orders") || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocalOrders(list) {
+      localStorage.setItem("tanpong_orders", JSON.stringify(list));
+    }
+
+    async function syncToSheet(payloadObj) {
+      if (!APPS_SCRIPT_URL) return;
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payloadObj)
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function deductStockForCart() {
+      for (const [key, qty] of Object.entries(cart)) {
+        const info = getCartEntryInfo(key);
+        if (!info) continue;
+        if (info.type === "product" && info.productObj) {
+          info.productObj.stock = Math.max(0, Number(info.productObj.stock || 0) - qty);
+        } else if (info.type === "bundle" && info.bundleObj) {
+          for (const it of info.bundleObj.items || []) {
+            const p = products.find(x => x.id == it.productId);
+            if (p) {
+              p.stock = Math.max(0, Number(p.stock || 0) - (Number(it.qty || 1) * qty));
+            }
+          }
+        }
+      }
+      saveProductsStorage(products);
+    }
+
+    async function submitOrder() {
+      const name = document.getElementById("custName").value.trim();
+      const note = document.getElementById("custNote").value.trim();
+      const method = document.getElementById("paymentMethod").value;
+
+      if (!name) {
+        alert("กรุณากรอกชื่อผู้สั่งและเบอร์โทรศัพท์ให้ครบถ้วนครับ");
+        return;
+      }
+
+      deductStockForCart();
+
+      let itemLines = [];
+      let itemsSummary = [];
+      for (const [key, qty] of Object.entries(cart)) {
+        const info = getCartEntryInfo(key);
+        if (info) {
+          itemLines.push(`- ${info.name} x${qty} = ${info.price * qty} บ.`);
+          itemsSummary.push(`${info.name} x${qty}`);
+        }
+      }
+
+      const payText = method === "promptpay"
+        ? "โอนผ่าน QR พร้อมเพย์ (แนบสลิปด้านล่าง)"
+        : "จ่ายเงินสดที่ร้าน";
+
+      const orderId = "ORD-" + Date.now().toString().slice(-6);
+      const orderObj = {
+        id: orderId,
+        createdAt: new Date().toLocaleString("th-TH"),
+        customer: name,
+        note: note || "-",
+        payment: payText,
+        itemsText: itemsSummary.join(", "),
+        total: currentGrandTotal,
+        status: "pending"
+      };
+
+      const localList = getLocalOrders();
+      localList.unshift(orderObj);
+      saveLocalOrders(localList);
+
+      await syncToSheet({ action: "createOrder", order: orderObj });
+
+      const orderMessage = [
+        `🛒 ออเดอร์ใหม่ (#${orderId}) - ${SHOP_NAME}`,
+        `-------------------------`,
+        ...itemLines,
+        `-------------------------`,
+        `💰 ยอดรวมสุทธิ: ${currentGrandTotal} บาท`,
+        `💳 การชำระเงิน: ${payText}`,
+        `👤 ผู้สั่ง: ${name}`,
+        `📝 หมายเหตุ/เวลารับ: ${note || "-"}`
+      ].join("\n");
+
+      const personalLineUrl = `https://line.me/ti/p/~${SHOP_LINE_ID}`;
+
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(orderMessage).catch(() => {});
+      }
+
+      alert("✅ บันทึกออเดอร์และคัดลอกบิลเรียบร้อยแล้ว! กำลังพาไปยังแชท LINE ของร้าน กดวาง (Paste) และส่งบิลได้เลยครับ");
+      window.open(personalLineUrl, "_blank");
+
+      cart = {};
+      closeCheckout();
+      renderStoreItems();
+      updateCartBar();
+    }
+
+    // ==========================================
+    // ออเดอร์ของฉัน (ฝั่งลูกค้า)
+    // ==========================================
+    function openCustomerOrders() {
+      const list = getLocalOrders();
+      const container = document.getElementById("customerOrdersList");
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 text-gray-400 text-sm">
+            ยังไม่มีประวัติการสั่งซื้อในเครื่องนี้ครับ
+          </div>
+        `;
+      } else {
+        container.innerHTML = list.map(order => `
+          <div class="bg-white rounded-xl p-3.5 border ${order.status === "delivered" ? "border-emerald-200" : "border-blue-100"} shadow-xs">
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="font-bold text-sm text-blue-900">#${order.id}</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                order.status === "delivered"
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-amber-100 text-amber-800"
+              }">
+                ${order.status === "delivered" ? "✅ รับของแล้ว" : "⏳ รอรับที่ร้าน"}
+              </span>
+            </div>
+            <p class="text-[11px] text-gray-400 mb-1">${order.createdAt}</p>
+            <p class="text-xs text-gray-700">🛍️ ${order.itemsText}</p>
+            <p class="text-xs text-gray-500 mt-0.5">📝 หมายเหตุ: ${order.note}</p>
+            <div class="mt-2 pt-2 border-t flex justify-between items-center text-xs">
+              <span class="text-gray-600">${order.payment}</span>
+              <span class="font-bold text-blue-700 text-sm">฿${order.total}</span>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      document.getElementById("customerOrdersModal").classList.remove("hidden");
+    }
+
+    function closeCustomerOrders() {
+      document.getElementById("customerOrdersModal").classList.add("hidden");
+    }
+
+    // ==========================================
+    // หลังบ้านเจ้าของร้าน
+    // ==========================================
+    function openOwnerLogin() {
+      document.getElementById("ownerPinInput").value = "";
+      document.getElementById("ownerPinModal").classList.remove("hidden");
+    }
+
+    function closeOwnerPin() {
+      document.getElementById("ownerPinModal").classList.add("hidden");
+    }
+
+    function verifyOwnerPin() {
+      const pin = document.getElementById("ownerPinInput").value.trim();
+      if (pin !== OWNER_PIN) {
+        alert("รหัส PIN เจ้าของร้านไม่ถูกต้องครับ");
+        return;
+      }
+      closeOwnerPin();
+      document.getElementById("ownerDashboardModal").classList.remove("hidden");
+      switchMainOwnerTab("orders");
+    }
+
+    function closeOwnerDashboard() {
+      document.getElementById("ownerDashboardModal").classList.add("hidden");
+    }
+
+    function switchMainOwnerTab(tab) {
+      const ordersSec = document.getElementById("ownerOrdersSection");
+      const prodsSec = document.getElementById("ownerProductsSection");
+      const bundlesSec = document.getElementById("ownerBundlesSection");
+
+      const btnOrders = document.getElementById("mainTabOrders");
+      const btnProds = document.getElementById("mainTabProducts");
+      const btnBundles = document.getElementById("mainTabBundles");
+
+      ordersSec.classList.add("hidden");
+      prodsSec.classList.add("hidden");
+      bundlesSec.classList.add("hidden");
+
+      btnOrders.className = "px-3.5 py-2 rounded-t-xl bg-blue-800 text-blue-100 hover:bg-blue-700 whitespace-nowrap";
+      btnProds.className = "px-3.5 py-2 rounded-t-xl bg-blue-800 text-blue-100 hover:bg-blue-700 whitespace-nowrap";
+      btnBundles.className = "px-3.5 py-2 rounded-t-xl bg-blue-800 text-blue-100 hover:bg-blue-700 whitespace-nowrap";
+
+      if (tab === "orders") {
+        ordersSec.classList.remove("hidden");
+        btnOrders.className = "px-3.5 py-2 rounded-t-xl bg-white text-blue-900 whitespace-nowrap";
+        loadOrders();
+      } else if (tab === "products") {
+        prodsSec.classList.remove("hidden");
+        btnProds.className = "px-3.5 py-2 rounded-t-xl bg-white text-blue-900 whitespace-nowrap";
+        renderManageProducts();
+      } else if (tab === "bundles") {
+        bundlesSec.classList.remove("hidden");
+        btnBundles.className = "px-3.5 py-2 rounded-t-xl bg-white text-blue-900 whitespace-nowrap";
+        renderBundlePicker();
+        renderManageBundles();
+      }
+    }
+
+    async function loadOrders() {
+      ordersCache = getLocalOrders();
+      if (APPS_SCRIPT_URL) {
+        try {
+          const res = await fetch(`${APPS_SCRIPT_URL}?action=getOrders`);
+          const data = await res.json();
+          if (Array.isArray(data.orders)) {
+            ordersCache = data.orders;
+            saveLocalOrders(ordersCache);
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      renderOwnerDashboard();
+    }
+
+    function switchOrderTab(tab) {
+      currentOrderTab = tab;
+      const tabPending = document.getElementById("tabPending");
+      const tabDelivered = document.getElementById("tabDelivered");
+
+      if (tab === "pending") {
+        tabPending.className = "px-3.5 py-2 rounded-t-xl border-b-2 border-amber-500 text-amber-700 bg-amber-50/70";
+        tabDelivered.className = "px-3.5 py-2 rounded-t-xl border-b-2 border-transparent text-gray-500 hover:text-gray-800";
+      } else {
+        tabDelivered.className = "px-3.5 py-2 rounded-t-xl border-b-2 border-emerald-600 text-emerald-700 bg-emerald-50/70";
+        tabPending.className = "px-3.5 py-2 rounded-t-xl border-b-2 border-transparent text-gray-500 hover:text-gray-800";
+      }
+      renderOwnerDashboard();
+    }
+
+    function renderOwnerDashboard() {
+      const pendingOrders = ordersCache.filter(o => o.status !== "delivered");
+      const deliveredOrders = ordersCache.filter(o => o.status === "delivered");
+
+      document.getElementById("countPending").innerText = pendingOrders.length;
+      document.getElementById("countDelivered").innerText = deliveredOrders.length;
+      document.getElementById("tabCountPending").innerText = pendingOrders.length;
+      document.getElementById("tabCountDelivered").innerText = deliveredOrders.length;
+
+      const listToShow = currentOrderTab === "pending" ? pendingOrders : deliveredOrders;
+      const container = document.getElementById("ownerOrdersList");
+
+      if (listToShow.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 text-gray-400 text-sm">
+            ${currentOrderTab === "pending" ? "ไม่มีออเดอร์ที่ยังไม่ได้ส่งมอบครับ" : "ยังไม่มีออเดอร์ที่ส่งมอบแล้วครับ"}
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = listToShow.map(order => `
+        <div class="bg-white rounded-xl p-3.5 border ${order.status === "delivered" ? "border-emerald-200" : "border-amber-200"} shadow-xs">
+          <div class="flex justify-between items-start gap-2 mb-1.5">
+            <div>
+              <span class="font-bold text-sm text-blue-900">#${order.id}</span>
+              <span class="text-xs text-gray-400 ml-2">${order.createdAt}</span>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+              order.status === "delivered"
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-amber-100 text-amber-800"
+            }">
+              ${order.status === "delivered" ? "ส่งมอบแล้ว" : "ยังไม่ได้ส่งมอบ"}
+            </span>
+          </div>
+
+          <p class="text-sm font-medium text-gray-800">👤 ${order.customer}</p>
+          <p class="text-xs text-gray-600 mt-1">🛍️ ${order.itemsText}</p>
+          <p class="text-xs text-gray-500 mt-0.5">📝 หมายเหตุ: ${order.note}</p>
+          <p class="text-xs text-gray-600 mt-0.5">💳 ${order.payment}</p>
+
+          <div class="mt-2.5 pt-2 border-t flex items-center justify-between">
+            <span class="font-bold text-blue-700 text-sm">ยอดรวม ฿${order.total}</span>
+            ${order.status !== "delivered" ? `
+              <button onclick="markAsDelivered('${order.id}')"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg transition">
+                ✓ ทำเครื่องหมายว่าส่งมอบแล้ว
+              </button>
+            ` : `
+              <span class="text-xs text-emerald-700 font-medium">รับของเรียบร้อย</span>
+            `}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function markAsDelivered(orderId) {
+      ordersCache = ordersCache.map(o => o.id === orderId ? { ...o, status: "delivered" } : o);
+      saveLocalOrders(ordersCache);
+      renderOwnerDashboard();
+      await syncToSheet({ action: "updateStatus", id: orderId, status: "delivered" });
+    }
+
+    // ==========================================
+    // จัดการสินค้า + โหมดปรับราคาปกติ / โปรโมชั่น
+    // ==========================================
+    function setPriceMode(mode) {
+      currentPriceMode = mode;
+      const btnNormal = document.getElementById("btnDiscountNormal");
+      const btnPromo = document.getElementById("btnDiscountPromo");
+      const promoBox = document.getElementById("promoPriceBox");
+      const labelReg = document.getElementById("labelRegularPrice");
+
+      if (mode === "promo") {
+        btnPromo.className = "py-2 px-3 rounded-lg text-xs font-bold border transition bg-emerald-600 text-white border-emerald-600";
+        btnNormal.className = "py-2 px-3 rounded-lg text-xs font-bold border transition bg-white text-blue-800 border-blue-200 hover:bg-sky-50";
+        promoBox.classList.remove("hidden");
+        labelReg.innerText = "ราคาเดิม (บาท - แสดงสีแดงขีดฆ่า) *";
+      } else {
+        btnNormal.className = "py-2 px-3 rounded-lg text-xs font-bold border transition bg-blue-600 text-white border-blue-600";
+        btnPromo.className = "py-2 px-3 rounded-lg text-xs font-bold border transition bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50";
+        promoBox.classList.add("hidden");
+        document.getElementById("prodPromoPrice").value = "";
+        labelReg.innerText = "ราคาขาย (บาท) *";
+      }
+    }
+
+    function handleProductImageUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        uploadedImageDataUrl = e.target.result;
+        document.getElementById("prodImageInput").value = "[รูปภาพที่เลือกจากเครื่อง]";
+        updateImagePreview(uploadedImageDataUrl);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateImagePreview(val) {
+      const box = document.getElementById("prodImagePreview");
+      box.innerHTML = renderProductVisual(val || "🛒", "text-2xl");
+    }
+
+    document.getElementById("prodImageInput").addEventListener("input", function(e) {
+      const val = e.target.value.trim();
+      if (val !== "[รูปภาพที่เลือกจากเครื่อง]") {
+        uploadedImageDataUrl = "";
+        updateImagePreview(val || "🛒");
+      }
+    });
+
+    function resetProductForm() {
+      document.getElementById("editProductId").value = "";
+      document.getElementById("productFormTitle").innerText = "➕ เพิ่มสินค้าใหม่";
+      document.getElementById("cancelEditBtn").classList.add("hidden");
+      document.getElementById("prodName").value = "";
+      document.getElementById("prodCat").value = "บะหมี่กึ่งสำเร็จรูป";
+      document.getElementById("prodPrice").value = "";
+      document.getElementById("prodPromoPrice").value = "";
+      document.getElementById("prodStock").value = "";
+      document.getElementById("prodImageFile").value = "";
+      document.getElementById("prodImageInput").value = "";
+      uploadedImageDataUrl = "";
+      setPriceMode("normal");
+      updateImagePreview("🛒");
+    }
+
+    function startEditProduct(id) {
+      const prod = products.find(p => p.id == id);
+      if (!prod) return;
+
+      document.getElementById("editProductId").value = prod.id;
+      document.getElementById("productFormTitle").innerText = "✏️ แก้ไขสินค้า #" + prod.id;
+      document.getElementById("cancelEditBtn").classList.remove("hidden");
+      document.getElementById("prodName").value = prod.name;
+      document.getElementById("prodCat").value = prod.cat;
+      document.getElementById("prodPrice").value = prod.price;
+      document.getElementById("prodStock").value = prod.stock ?? 0;
+
+      const hasPromo = prod.promoPrice !== null && prod.promoPrice !== undefined && prod.promoPrice !== "" && Number(prod.promoPrice) >= 0;
+      if (hasPromo) {
+        setPriceMode("promo");
+        document.getElementById("prodPromoPrice").value = prod.promoPrice;
+      } else {
+        setPriceMode("normal");
+        document.getElementById("prodPromoPrice").value = "";
+      }
+
+      if (prod.image && prod.image.startsWith("data:image")) {
+        uploadedImageDataUrl = prod.image;
+        document.getElementById("prodImageInput").value = "[รูปภาพที่เลือกจากเครื่อง]";
+      } else {
+        uploadedImageDataUrl = "";
+        document.getElementById("prodImageInput").value = prod.image || "";
+      }
+      updateImagePreview(prod.image || "🛒");
+      document.getElementById("ownerProductsSection").scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function saveProductForm() {
+      const editId = document.getElementById("editProductId").value;
+      const name = document.getElementById("prodName").value.trim();
+      const cat = document.getElementById("prodCat").value;
+      const price = Number(document.getElementById("prodPrice").value);
+      const stock = Number(document.getElementById("prodStock").value);
+      const typedImg = document.getElementById("prodImageInput").value.trim();
+
+      let promoPriceVal = null;
+      if (currentPriceMode === "promo") {
+        const rawPromo = document.getElementById("prodPromoPrice").value.trim();
+        const parsedPromo = Number(rawPromo);
+        if (!rawPromo || isNaN(parsedPromo) || parsedPromo < 0) {
+          alert("กรุณากรอกราคาโปรโมชั่นใหม่ให้ถูกต้องครับ");
+          return;
+        }
+        promoPriceVal = parsedPromo;
+      }
+
+      let finalImage = "🛒";
+      if (uploadedImageDataUrl) {
+        finalImage = uploadedImageDataUrl;
+      } else if (typedImg && typedImg !== "[รูปภาพที่เลือกจากเครื่อง]") {
+        finalImage = typedImg;
+      } else if (editId) {
+        const existing = products.find(p => p.id == editId);
+        if (existing) finalImage = existing.image;
+      }
+
+      if (!name || isNaN(price) || price < 0 || isNaN(stock) || stock < 0) {
+        alert("กรุณากรอกชื่อสินค้า ราคา และจำนวนคงเหลือให้ถูกต้องครับ");
+        return;
+      }
+
+      let productObj;
+      if (editId) {
+        productObj = { id: Number(editId), cat, name, price, promoPrice: promoPriceVal, stock, image: finalImage };
+        products = products.map(p => p.id == editId ? productObj : p);
+      } else {
+        const nextId = products.length ? Math.max(...products.map(p => Number(p.id) || 0)) + 1 : 1;
+        productObj = { id: nextId, cat, name, price, promoPrice: promoPriceVal, stock, image: finalImage };
+        products.unshift(productObj);
+      }
+
+      saveProductsStorage(products);
+      renderStoreItems();
+      renderManageProducts();
+      resetProductForm();
+      await syncToSheet({ action: "saveProduct", product: productObj });
+      alert("✅ บันทึกรายการสินค้าและราคาเรียบร้อยแล้วครับ");
+    }
+
+    function renderManageProducts() {
+      document.getElementById("manageProdCount").innerText = products.length;
+      const container = document.getElementById("manageProductsList");
+
+      container.innerHTML = products.map(p => `
+        <div class="bg-white rounded-xl p-3 border border-gray-200 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-12 h-12 rounded-lg bg-sky-50 flex items-center justify-center shrink-0 overflow-hidden">
+              ${renderProductVisual(p.image, "text-2xl")}
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-gray-800 truncate">${p.name}</p>
+              <div class="flex items-center gap-2 text-xs text-gray-500 flex-wrap">
+                <span>${p.cat}</span>
+                <span>•</span>
+                ${formatPriceHTML(p.price, p.promoPrice, "text-xs")}
+                <span>• เหลือ <strong>${p.stock ?? 0}</strong></span>
+              </div>
+            </div>
+          </div>
+          <button onclick="startEditProduct(${p.id})"
+            class="bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0">
+            แก้ไขราคา/ข้อมูล
+          </button>
+        </div>
+      `).join("");
+    }
+
+    // ==========================================
+    // จับคู่โปรสินค้า (Bundle Creator)
+    // ==========================================
+    function renderBundlePicker() {
+      const box = document.getElementById("bundleProductPicker");
+      box.innerHTML = products.map(p => `
+        <div class="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-gray-100 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" class="bundle-check rounded text-emerald-600" data-pid="${p.id}" />
+            <span class="truncate font-medium text-gray-800">${p.name}</span>
+            <span class="text-gray-400 shrink-0">(฿${getEffectivePrice(p)})</span>
+          </label>
+          <div class="flex items-center gap-1 shrink-0">
+            <span class="text-gray-500">จำนวน:</span>
+            <input type="number" min="1" value="1" data-qty-pid="${p.id}"
+              class="bundle-qty w-12 border border-gray-300 rounded px-1.5 py-0.5 text-center" />
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function createBundlePromo() {
+      const name = document.getElementById("bundleName").value.trim();
+      const price = Number(document.getElementById("bundlePrice").value);
+      const checkedBoxes = [...document.querySelectorAll(".bundle-check:checked")];
+
+      if (!name || isNaN(price) || price < 0) {
+        alert("กรุณากรอกชื่อโปรจับคู่และราคาโปรเซตให้ถูกต้องครับ");
+        return;
+      }
+      if (checkedBoxes.length < 2) {
+        alert("กรุณาเลือกสินค้าอย่างน้อย 2 รายการเพื่อจับคู่โปรครับ");
+        return;
+      }
+
+      const items = checkedBoxes.map(cb => {
+        const pid = Number(cb.dataset.pid);
+        const qtyInput = document.querySelector(`.bundle-qty[data-qty-pid="${pid}"]`);
+        const qty = Math.max(1, Number(qtyInput?.value || 1));
+        return { productId: pid, qty };
+      });
+
+      const nextId = bundles.length ? Math.max(...bundles.map(b => Number(b.id) || 0)) + 1 : 101;
+      bundles.unshift({ id: nextId, name, price, items });
+      saveBundlesStorage(bundles);
+
+      document.getElementById("bundleName").value = "";
+      document.getElementById("bundlePrice").value = "";
+      renderBundlePicker();
+      renderManageBundles();
+      renderStoreItems();
+      alert("✅ สร้างโปรจับคู่เรียบร้อยแล้วครับ");
+    }
+
+    function deleteBundlePromo(bundleId) {
+      bundles = bundles.filter(b => b.id != bundleId);
+      saveBundlesStorage(bundles);
+      renderManageBundles();
+      renderStoreItems();
+    }
+
+    function renderManageBundles() {
+      document.getElementById("manageBundleCount").innerText = bundles.length;
+      const box = document.getElementById("manageBundlesList");
+
+      if (bundles.length === 0) {
+        box.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">ยังไม่มีโปรจับคู่ครับ</p>`;
+        return;
+      }
+
+      box.innerHTML = bundles.map(b => {
+        const desc = (b.items || []).map(it => {
+          const p = products.find(x => x.id == it.productId);
+          return `${p ? p.name : "สินค้า"} x${it.qty}`;
+        }).join(" + ");
+
+        return `
+          <div class="bg-white rounded-xl p-3 border border-emerald-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-emerald-900 truncate">🎁 ${b.name} — <span class="text-emerald-600">฿${b.price}</span></p>
+              <p class="text-xs text-gray-500 truncate">${desc}</p>
+            </div>
+            <button onclick="deleteBundlePromo(${b.id})"
+              class="bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold px-2.5 py-1.5 rounded-lg shrink-0">
+              ลบ
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    renderCategories();
+    renderStoreItems();
   </script>
 </body>
 </html>
